@@ -5,6 +5,7 @@ public class Officine {
     private Map<String, Integer> stock = new HashMap<>();
     private Map<String, List<String>> recettes = new HashMap<>();
     private Map<String, String> pluriels = new HashMap<>();
+    private Set<String> knownItems = new HashSet<>();
 
     public Officine() {
         // Définir les correspondances singulier ↔ pluriel
@@ -32,12 +33,31 @@ public class Officine {
                 Arrays.asList("3 radicelles de racine hurlante", "1 fiole de glaires purulentes"));
         recettes.put("bouffée d'essence de cauchemar",
                 Arrays.asList("2 pincées de poudre de lune", "2 larmes de brume funèbre"));
+
+        // construire l'ensemble des items connus (formes singulier/pluriel et ingrédients)
+        for (Map.Entry<String, String> e : pluriels.entrySet()) {
+            knownItems.add(e.getKey());
+            knownItems.add(e.getValue());
+        }
+        for (String potion : recettes.keySet()) {
+            knownItems.add(potion);
+            for (String ligne : recettes.get(potion)) {
+                String ingr = normaliserNom(ligne.replaceAll("\\d+", "").trim());
+                knownItems.add(ingr);
+            }
+        }
     }
 
     /** Ajoute des ingrédients au stock. */
     public void rentrer(String texte) {
         int quantite = extraireNombre(texte);
         String nom = normaliserNom(texte.replaceAll("\\d+", "").trim());
+        if (!knownItems.contains(nom)) {
+            throw new IllegalArgumentException("Item inconnu: " + nom);
+        }
+        if (quantite < 0) {
+            throw new IllegalArgumentException("Quantité négative: " + quantite);
+        }
         stock.put(nom, stock.getOrDefault(nom, 0) + quantite);
     }
 
@@ -50,7 +70,11 @@ public class Officine {
 
     /** Retourne la quantité d’un ingrédient/potion */
     public int quantite(String nom) {
-        return stock.getOrDefault(normaliserNom(nom), 0);
+        String n = normaliserNom(nom);
+        if (!knownItems.contains(n)) {
+            throw new java.util.NoSuchElementException("Item inconnu: " + n);
+        }
+        return stock.getOrDefault(n, 0);
     }
 
     /** Prépare une potion donnée en suivant la recette */
@@ -58,9 +82,12 @@ public class Officine {
         int quantiteDemandee = extraireNombre(texte);
         String potion = normaliserNom(texte.replaceAll("\\d+", "").trim());
 
+        if (quantiteDemandee < 0) {
+            throw new IllegalArgumentException("Quantité négative: " + quantiteDemandee);
+        }
+
         if (!recettes.containsKey(potion)) {
-            System.out.println("Aucune recette trouvée pour " + potion);
-            return 0;
+            throw new java.util.NoSuchElementException("Aucune recette trouvée pour " + potion);
         }
 
         List<String> ingredients = recettes.get(potion);
