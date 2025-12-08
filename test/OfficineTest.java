@@ -130,4 +130,78 @@ public class OfficineTest {
         assertEquals(0, officine.quantite("gouttes de sang de citrouille"));
     }
 
+    @Test
+    void testRentrerAccumulates() {
+        officine.rentrer("2 oeil de grenouille");
+        officine.rentrer("3 yeux de grenouille");
+        assertEquals(5, officine.quantite("oeil de grenouille"));
+    }
+
+    @Test
+    void testQuantiteKnownZero() {
+        // known item but never added
+        assertEquals(0, officine.quantite("pincée de poudre de lune"));
+    }
+
+    @Test
+    void testNormalizationRoundTrip() {
+        officine.rentrer("2 yeux de grenouille");
+        assertEquals(2, officine.quantite("œil de grenouille"));
+        officine.rentrer("1 oeil de grenouille");
+        assertEquals(3, officine.quantite("yeux de grenouille"));
+    }
+
+    @Test
+    void testPreparerPartialAvailability() {
+        // recipe for bouffée d'essence de cauchemar: 2 pincées + 2 larmes
+        officine.rentrer("3 pincées de poudre de lune");
+        officine.rentrer("3 larmes de brume funèbre");
+        int nb = officine.preparer("5 bouffées d'essence de cauchemar");
+        assertEquals(1, nb);
+        assertEquals(1, officine.quantite("bouffée d'essence de cauchemar"));
+        assertEquals(1, officine.quantite("pincée de poudre de lune"));
+        assertEquals(1, officine.quantite("larme de brume funèbre"));
+    }
+
+    @Test
+    void testPreparerMultipleUnits() {
+        officine.rentrer("4 pincées de poudre de lune");
+        officine.rentrer("4 larmes de brume funèbre");
+        int nb = officine.preparer("2 bouffées d'essence de cauchemar");
+        assertEquals(2, nb);
+        assertEquals(2, officine.quantite("bouffée d'essence de cauchemar"));
+        assertEquals(0, officine.quantite("pincée de poudre de lune"));
+        assertEquals(0, officine.quantite("larme de brume funèbre"));
+    }
+
+    @Test
+    void testNoSideEffectsOnFailedPrepare() {
+        officine.rentrer("2 pincées de poudre de lune"); // missing larmes
+        assertThrows(IllegalStateException.class, () -> officine.preparer("1 bouffée d'essence de cauchemar"));
+        // ensure stock unchanged after failed prepare
+        assertEquals(2, officine.quantite("pincée de poudre de lune"));
+        assertEquals(0, officine.quantite("larmes de brume funèbre"));
+    }
+
+    @Test
+    void testRentrerDefaultsToOne() {
+        officine.rentrer("oeil de grenouille");
+        assertEquals(1, officine.quantite("oeil de grenouille"));
+    }
+
+    @Test
+    void testPreparerDefaultsToOne() {
+        officine.rentrer("2 larmes de brume funèbre");
+        officine.rentrer("1 goutte de sang de citrouille");
+        int nb = officine.preparer("fiole de glaires purulentes");
+        assertEquals(1, nb);
+    }
+
+    @Test
+    void testRentrerUnknownItemMessage() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> officine.rentrer("5 ectoplasme"));
+        assertTrue(ex.getMessage().contains("Item inconnu"));
+    }
+
 }

@@ -101,6 +101,11 @@ public class Officine {
             maxPossible = Math.min(maxPossible, enStock / qte);
         }
 
+        // If nothing can be prepared but some quantity was requested, throw
+        if (maxPossible == 0 && quantiteDemandee > 0) {
+            throw new IllegalStateException("Ingrédients insuffisants pour préparer: " + potion);
+        }
+
         int nbPreparees = Math.min(maxPossible, quantiteDemandee);
         if (nbPreparees == 0) return 0;
 
@@ -118,7 +123,7 @@ public class Officine {
 
     // --- Utilitaires ---
     private int extraireNombre(String s) {
-        Matcher m = Pattern.compile("(\\d+)").matcher(s);
+        Matcher m = Pattern.compile("(-?\\d+)").matcher(s);
         return m.find() ? Integer.parseInt(m.group(1)) : 1;
     }
 
